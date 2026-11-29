@@ -1,6 +1,6 @@
 # 📄 Resume Tailor
 
-Upload your LaTeX resume, paste a job description, and download a `.tex` tailored to that JD.
+Upload your resume (**LaTeX, PDF or Word**), paste a job description, and download a `.tex` tailored to that JD.
 **Free to run: no paid API, no key, and resumes never leave the server.** Your template,
 layout and formatting stay byte-for-byte identical; only bullet text and skill lines change.
 
@@ -14,6 +14,20 @@ layout and formatting stay byte-for-byte identical; only bullet text and skill l
 | *Optional AI rewrite* | Users can paste their **own** Gemini/Claude/Groq key for free-form rewriting, with guardrails that block invented numbers, tools and skills. | user's key |
 
 Every change is shown before/after with a reason, and you can untick any of them.
+
+### Don't have a LaTeX resume? Upload a PDF or .docx
+
+The converter reads your PDF or Word file locally (no AI) and rebuilds it in Jake's ATS-friendly
+LaTeX template: name and contact links, sections, entries with right-aligned dates and locations,
+bullets (including wrapped lines and Word lists), and `Label: items` skill lines. Then it's tailored
+like any `.tex`.
+
+Review the converted file once in Overleaf, fix anything it misread, and use that `.tex` as your
+master from then on. Known limits:
+- Two-column / sidebar layouts may come out in the wrong reading order.
+- Scanned (image-only) PDFs have no text to read, so export a text PDF or .docx instead.
+- Old `.doc` files: open them in Word and *Save As* `.docx`.
+- Icons and emoji are dropped (pdflatex can't typeset them).
 
 ### Writing a bullet bank
 
@@ -68,6 +82,8 @@ GitHub Actions runs them on every push (`.github/workflows/tests.yml`).
 ```
 app.py                    Streamlit UI
 cli.py                    Command-line version
+tailor/convert.py         PDF/.docx -> LaTeX converter (pdfplumber + python-docx)
+tailor/data/jake_preamble.tex  Template used for converted resumes
 tailor/latex_parser.py    Finds editable bullets/skills + % ALT variants; splices changes back in
 tailor/hybrid.py          Free engine: rules + embeddings + bullet bank, accept/reject rebuild
 tailor/embed.py           Local embedding model with TF-IDF fallback
@@ -77,6 +93,7 @@ tailor/engine.py          Optional LLM rewrite with anti-fabrication guardrails
 tailor/llm.py             Gemini / Claude / OpenAI-compatible client (user's own key)
 tailor/compile.py         pdflatex compile + page count
 samples/resume.tex        Example resume (Jake's template) with a bullet bank
+tests/fixtures/           Word resume + its PDF export, used by the converter tests
 Dockerfile                Deployment image (TeX Live + pre-downloaded model)
 ```
 

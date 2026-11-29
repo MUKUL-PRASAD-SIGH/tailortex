@@ -4,3 +4,5 @@ __pycache__/
 *.aux
 *.log
 .env
+!tests/fixtures/*.pdf
+*.converted.tex

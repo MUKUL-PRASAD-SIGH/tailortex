@@ -8,6 +8,7 @@ import streamlit as st
 
 from tailor import LLM, tailor
 from tailor.compile import available as latex_available, compile_tex
+from tailor.convert import convert
 from tailor.embed import backend
 from tailor.hybrid import plan
 from tailor.llm import DEFAULT_BASE_URL, DEFAULT_MODELS
@@ -43,10 +44,32 @@ with st.sidebar:
                 language="latex")
         st.caption("LaTeX ignores % lines, so your resume compiles exactly as before.")
 
+@st.cache_data(show_spinner="Converting your resume to LaTeX…", max_entries=20)
+def _convert(data: bytes, name: str):
+    return convert(data, name)
+
+
 c1, c2 = st.columns(2)
 with c1:
-    up = st.file_uploader("Your resume (.tex)", type=["tex"])
-    tex = up.read().decode("utf-8", errors="replace") if up else st.text_area("…or paste your .tex", height=260)
+    up = st.file_uploader("Your resume (.tex, .pdf or .docx)", type=["tex", "pdf", "docx", "doc"])
+    tex = ""
+    if up and up.name.lower().endswith(".tex"):
+        tex = up.read().decode("utf-8", errors="replace")
+    elif up:
+        try:
+            tex, conv_warnings = _convert(up.getvalue(), up.name)
+            st.success("Converted to LaTeX (Jake's template, ATS-friendly). Check it once in Overleaf, "
+                       "then use this .tex as your master from now on.")
+            for w in conv_warnings:
+                st.warning(w)
+            st.download_button("⬇️ Download converted .tex", tex,
+                               up.name.rsplit(".", 1)[0] + ".tex", "text/x-tex")
+            with st.expander("Preview converted .tex"):
+                st.code(tex, language="latex")
+        except Exception as e:
+            st.error(f"Couldn't convert this file: {e}")
+    else:
+        tex = st.text_area("…or paste your .tex", height=260)
 with c2:
     jd = st.text_area("Job description", height=330, placeholder="Paste the full JD here")
 
