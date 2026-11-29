@@ -4,25 +4,32 @@ Upload your resume (**LaTeX, PDF or Word**), paste a job description, and downlo
 **Free to run: no paid API, no key, and resumes never leave the server.** Your template,
 layout and formatting stay byte-for-byte identical; only bullet text and skill lines change.
 
-## How it works (hybrid engine, zero cost)
+## Three ways to tailor (the user picks)
 
-| Layer | What it does | Cost |
+| Mode | What changes | Cost / privacy |
 |---|---|---|
-| **Bullet bank** | You write alternate wordings as `% ALT:` comments under any bullet. The app picks the best one for each JD. LaTeX ignores comments, so your resume still compiles as-is. | free |
-| **Semantic matching** | A small local embedding model (all-MiniLM-L6-v2 via ONNX, ~90 MB, CPU) scores every bullet/variant against the JD by *meaning*, so "chatbot over PDFs" matches "RAG pipelines". Falls back to TF-IDF if the model is unavailable. | free |
-| **Rules engine** | Switches terms to the JD's spelling (`NodeJS` → `Node.js`, `REST API` → `RESTful API`), expands abbreviations once (`ML` → `Machine Learning (ML)`), puts JD skills first, orders bullets by relevance, optionally hides the weakest bullet. Rules live in `tailor/data/synonyms.json`. | free |
-| *Optional AI rewrite* | Users can paste their **own** Gemini/Claude/Groq key for free-form rewriting, with guardrails that block invented numbers, tools and skills. | user's key |
+| **🆓 Free tailoring** | Switches terms to the JD's spelling (`NodeJS` → `Node.js`, `ML` → `Machine Learning (ML)`), puts JD skills first, orders bullets by relevance, and picks the best of your alternate wordings (bullet bank). | Free. Nothing leaves the server. |
+| **✍️ Build my bullet bank** | An editor with a box under every bullet for 2-3 alternate wordings. Optional **Suggest with AI** fills them in; suggestions that add tools, numbers or claims are thrown away. Download it as your master `.tex`, then free tailoring picks the best wording for every JD. | Free after setup. AI suggestions use the user's own key, once. |
+| **🤖 AI rewrite** | An AI model rewrites the bullets for this JD, with guardrails that block invented numbers, tools and skills. | User's own key (Gemini keys are free). Bullets + JD go to that provider. |
 
-Every change is shown before/after with a reason, and you can untick any of them. Then preview the
-tailored resume (alone or side by side with the original), check the page count, and download it as
-`.tex` or **PDF**.
+Every change is shown before/after with a reason and can be unticked. Then preview the result
+(alone or side by side with the original), check the page count, and download `.tex` or **PDF**.
+
+### How free tailoring works
+
+- **Bullet bank:** alternate wordings live as `% ALT:` comments under each bullet. LaTeX ignores them.
+- **Semantic matching:** a small local embedding model (all-MiniLM-L6-v2 via ONNX, ~90 MB, CPU) scores
+  bullets and variants against the JD by meaning. Falls back to TF-IDF if the model is unavailable.
+- **Rules:** spelling/abbreviation rules in `tailor/data/synonyms.json` (add your own).
 
 ### Don't have a LaTeX resume? Upload a PDF or .docx
 
 The converter reads your PDF or Word file locally (no AI) and rebuilds it in Jake's ATS-friendly
-LaTeX template: name and contact links, sections, entries with right-aligned dates and locations,
-bullets (including wrapped lines and Word lists), and `Label: items` skill lines. Then it's tailored
-like any `.tex`.
+LaTeX template. It keeps inline **bold**/italic, every clickable link (PDF link layer or Word
+hyperlinks), right-aligned dates/awards/links, wrapped and hyphenated lines, and `Label: items` skill
+lines, drops icon-font glyphs, and auto-tightens the layout to match the original page count.
+
+**If your resume was made in LaTeX/Overleaf, upload the `.tex` instead** - that keeps your exact design.
 
 Review the converted file once in Overleaf, fix anything it misread, and use that `.tex` as your
 master from then on. Known limits:

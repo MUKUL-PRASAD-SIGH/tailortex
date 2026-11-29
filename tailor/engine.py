@@ -192,3 +192,76 @@ def tailor(tex: str, jd: str, llm, extra_skills: list[str] | None = None,
     result.after = coverage(to_plain(result.tailored_tex[result.tailored_tex.find("\\begin{document}"):]),
                             keywords)
     return result
+
+
+# ---------------- AI-generated bullet bank (written once, then tailoring is free) ----------
+
+BANK_PROMPT = r"""You write alternative wordings for resume bullet points (a "bullet bank").
+For every bullet, write 2-3 alternatives, each aimed at a different target role from the list given,
+so the right one can be picked automatically for each job description later.
+
+Return JSON: {"bullets": [{"id": "...", "alts": ["...", "..."]}]}
+
+Hard rules:
+1. Same facts only. Never add tools, technologies, numbers, metrics, employers or claims that are
+   not in that bullet. Rephrase, reorder and change emphasis only.
+2. Keep each alternative about the same length as the original (at most ~20% longer).
+3. Valid LaTeX text on one line: escape & % # _ as \& \% \# \_ . Keep \textbf{...} and
+   \href{...}{...} commands that the original has. No Markdown.
+4. Start with a strong action verb. Return every id exactly once."""
+
+
+def generate_bank(tex: str, llm, roles: str, jd: str = "") -> tuple[dict[str, list[str]], list[str]]:
+    """Ask the model for alternatives per bullet; keep only those that pass the guardrails.
+    Returns (bank, log)."""
+    segs = [s for s in extract_segments(tex) if s.kind == "bullet"]
+    resume_plain = to_plain(tex[tex.find("\\begin{document}"):])
+    payload = {"TARGET ROLES": roles, "OPTIONAL JOB DESCRIPTION": jd.strip(),
+               "BULLETS": [{"id": s.id, "under": s.context, "text": s.text} for s in segs]}
+    data = _parse_json(llm.complete(BANK_PROMPT, json.dumps(payload, ensure_ascii=False, indent=1)))
+    by_id = {str(b.get("id")): b.get("alts", []) for b in data.get("bullets", [])}
+    bank, log = {}, []
+    for s in segs:
+        keep = []
+        for alt in by_id.get(s.id, [])[:3]:
+            alt = sanitize(str(alt))
+            if not alt or alt == s.text:
+                continue
+            problems = check(s, alt, resume_plain, [], [], 1.25, True)
+            if problems:
+                log.append(f"{s.id}: dropped a suggestion ({'; '.join(problems)})")
+            else:
+                keep.append(alt)
+        if keep:
+            bank[s.id] = keep
+    return bank, log
+
+
+@dataclass
+class AIView:
+    """AI rewrite results in the same shape the review/preview screens use."""
+    tex: str
+    segments: list[Segment]
+    changes: list
+    before: dict
+    after: dict
+    notes: str = ""
+    blocked: list = field(default_factory=list)
+
+    def build(self, accepted: set[str] | None = None) -> str:
+        ids = None if accepted is None else {k.split(":", 1)[1] for k in accepted if k.startswith("text:")}
+        return rebuild(self.tex, self.segments, ids)
+
+
+def ai_view(result: TailorResult) -> AIView:
+    from .hybrid import Change
+    changes, blocked = [], []
+    for s in result.segments:
+        where = " › ".join(x for x in [s.section, s.context[:50], s.label] if x)
+        if s.new_text:
+            why = "AI rewrite to match the JD" + ("; " + "; ".join(s.notes) if s.notes else "")
+            changes.append(Change(f"text:{s.id}", "ai", where, s.text, s.new_text, why))
+        elif s.rejected_text:
+            blocked.append((where, s.rejected_text, s.warnings))
+    return AIView(result.original_tex, result.segments, changes, result.before, result.after,
+                  result.notes, blocked)

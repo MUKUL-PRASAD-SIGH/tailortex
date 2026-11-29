@@ -96,3 +96,26 @@ def test_recoverable_latex_errors_still_give_pdf():
     assert c["ok"] and c["pages"] == 1
     assert len(c["warnings"]) == 1 and "missing \\item" in c["warnings"][0] and "line 64" in c["warnings"][0]
     assert not compile_tex(TEX[:i] + "\\begin{document}\n\\begin{itemize}")["ok"]   # truly broken
+
+
+def test_bullet_bank_write_and_ai_generation():
+    import json
+    from tailor.engine import generate_bank
+    from tailor.latex_parser import with_bank
+
+    segs = extract_segments(TEX)
+    out = with_bank(TEX, {segs[0].id: ["Alt one", "Alt two"], segs[3].id: []})
+    after = extract_segments(out)
+    assert after[0].variants == ["Alt one", "Alt two"] and after[3].variants == []
+    assert out[: out.index("\\begin{document}")] == TEX[: TEX.index("\\begin{document}")]
+
+    class Fake:
+        def complete(self, system, user):
+            b = json.loads(user)["BULLETS"]
+            return json.dumps({"bullets": [{"id": x["id"], "alts": [
+                x["text"] + " for ML teams",                                   # ok
+                "Deployed on Kubernetes " + x["text"],                          # invented tool
+                "Improved results by 99\\%"]} for x in b]})                     # invented number
+    bank, log = generate_bank(TEX, Fake(), "SDE, ML Engineer")
+    assert all(len(v) == 1 and v[0].endswith("for ML teams") for v in bank.values())
+    assert any("kubernetes" in l for l in log) and any("99" in l for l in log)

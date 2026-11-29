@@ -230,3 +230,23 @@ def rebuild(tex: str, segments: list[Segment], accepted: set[str] | None = None)
         trail = original[len(original.rstrip()):]
         out = out[:seg.start] + lead + seg.new_text + trail + out[seg.end:]
     return out
+
+
+def with_bank(tex: str, banks: dict[str, list[str]]) -> str:
+    """Write a bullet bank into the .tex: for each bullet id, replace its '% ALT:' lines with
+    the given alternatives (one per line, same indent). Empty list = remove its ALT lines."""
+    segs = {s.id: s for s in extract_segments(tex)}
+    out = tex
+    for sid in sorted(banks, key=lambda i: segs[i].outer_end if i in segs else -1, reverse=True):
+        s = segs.get(sid)
+        if s is None or s.kind != "bullet":
+            continue
+        pos = s.outer_end
+        while (m := _ALT_RE.match(out, pos)):
+            pos = m.end()
+        ls = out.rfind("\n", 0, s.outer_start) + 1
+        indent = re.match(r"[ \t]*", out[ls:]).group(0)
+        alts = [re.sub(r"\s+", " ", a).strip() for a in banks[sid]]
+        lines = "".join(f"\n{indent}% ALT: {a}" for a in alts if a and a != s.text)
+        out = out[:s.outer_end] + lines + out[pos:]
+    return out
