@@ -12,6 +12,33 @@ def available() -> bool:
     return shutil.which("pdflatex") is not None
 
 
+FMT_DIR = Path(tempfile.gettempdir()) / "resume-tailor-fmt"
+
+
+def _own_format() -> Path | None:
+    """Some hosts (e.g. Streamlit Community Cloud) install TeX Live via apt but never build
+    pdflatex.fmt, so pdflatex fails with "I can't find the format file". Build it once
+    into a writable temp folder and point pdflatex at it."""
+    fmt = FMT_DIR / "pdflatex.fmt"
+    if fmt.exists():
+        return fmt
+    FMT_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        subprocess.run(["pdflatex", "-ini", "-interaction=nonstopmode", "-jobname=pdflatex",
+                        "-progname=pdflatex", "-etex", "pdflatex.ini"],
+                       cwd=FMT_DIR, capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        return None
+    return fmt if fmt.exists() else None
+
+
+def _run(d: str, timeout: int, fmt: Path | None):
+    cmd = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape"]
+    if fmt:
+        cmd.append(f"-fmt={fmt.with_suffix('')}")
+    return subprocess.run(cmd + ["resume.tex"], cwd=d, capture_output=True, text=True, timeout=timeout)
+
+
 def compile_tex(tex: str, timeout: int = 60) -> dict:
     """Returns {"ok": bool, "pages": int|None, "pdf": bytes|None, "error": str}."""
     if not available():
@@ -20,19 +47,49 @@ def compile_tex(tex: str, timeout: int = 60) -> dict:
         p = Path(d) / "resume.tex"
         p.write_text(tex, encoding="utf-8")
         try:
-            proc = subprocess.run(
-                ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape",
-                 "resume.tex"], cwd=d, capture_output=True, text=True, timeout=timeout)
+            fmt = FMT_DIR / "pdflatex.fmt"
+            proc = _run(d, timeout, fmt if fmt.exists() else None)
+            if "find the format file" in proc.stdout + proc.stderr:
+                own = _own_format()
+                if own is None:
+                    return {"ok": False, "pages": None, "pdf": None,
+                            "error": "LaTeX is installed but its pdflatex format is missing and "
+                                     "couldn't be rebuilt on this server."}
+                proc = _run(d, timeout, own)
         except subprocess.TimeoutExpired:
             return {"ok": False, "pages": None, "pdf": None, "error": "pdflatex timed out"}
         log = proc.stdout
         m = re.search(r"Output written on .*?\((\d+) pages?", log)
         pdf = Path(d) / "resume.pdf"
         if proc.returncode != 0 or not pdf.exists():
-            err = "\n".join(l for l in log.splitlines() if l.startswith("!"))[:800]
-            return {"ok": False, "pages": None, "pdf": None, "error": err or log[-800:]}
+            return {"ok": False, "pages": None, "pdf": None, "error": explain_error(log, tex)}
         return {"ok": True, "pages": int(m.group(1)) if m else None,
                 "pdf": pdf.read_bytes(), "error": ""}
+
+
+def explain_error(log: str, tex: str) -> str:
+    """First LaTeX error + the .tex line it happened on, so it's easy to find and fix."""
+    lines = log.splitlines()
+    msg = next((l for l in lines if l.startswith("!") and "Fatal error" not in l), "")
+    m = re.search(r"^l\.(\d+)", log, re.M)
+    if not msg:
+        return log[-800:]
+    out = msg
+    if m:
+        n = int(m.group(1))
+        src = tex.splitlines()
+        ctx = "\n".join(f"{i + 1:>4} | {src[i]}" for i in range(max(0, n - 3), min(len(src), n + 1)))
+        out += f"\n\nAround line {n} of the .tex:\n{ctx}"
+    hints = {
+        "missing \\item": "A list started without an item - usually a heading list with only bullets inside.",
+        "Undefined control sequence": "A command isn't defined - check spelling or a missing \\usepackage.",
+        "Missing $ inserted": "A special character like _ or ^ needs a backslash (\\_).",
+        "File `": "The template uses a LaTeX package that isn't installed on this server.",
+    }
+    for k, v in hints.items():
+        if k.replace("\\\\", "\\") in msg:
+            out += "\n\nHint: " + v
+    return out
 
 
 def render_pages(pdf: bytes, scale: float = 1.6, max_pages: int = 4) -> list[bytes]:

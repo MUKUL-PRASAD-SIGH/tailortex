@@ -69,3 +69,16 @@ def test_scanned_pdf_warns():
                            "\\rule{3cm}{3cm}\\end{document}")["pdf"]
     _, warns = convert(img_only, "scan.pdf")
     assert any("scanned" in w for w in warns)
+
+
+@pytest.mark.parametrize("name", ["word_resume_bullets_only.docx", "word_resume_bullets_only.pdf"])
+def test_bullet_only_sections_compile(name):
+    """Achievements/Certifications with only bullets used to break LaTeX ('missing \\item')."""
+    tex, _ = convert((FIX / name).read_bytes(), name)
+    assert "\\section{Achievements}" in tex
+    ach = tex[tex.index("\\section{Achievements}"):tex.index("\\section{Certifications}")]
+    assert "\\resumeSubHeadingListStart" not in ach and ach.count("\\resumeItem{") == 2
+    if available():
+        for version in (tex, plan(tex, JD, hide_weak=True).build()):
+            c = compile_tex(version)
+            assert c["ok"], c["error"]

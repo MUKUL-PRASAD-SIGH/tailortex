@@ -365,9 +365,15 @@ def render(r: Resume) -> str:
             out += [" \\begin{itemize}[leftmargin=0.15in, label={}]",
                     f"    \\resumeItem{{{tex_escape(p)}}}", " \\end{itemize}"]
         if s.entries:
-            out.append("  \\resumeSubHeadingListStart")
-            for e in s.entries:
+            open_sub = False      # bullets with no heading must NOT sit inside the heading list,
+            for e in s.entries:   # or LaTeX fails with "perhaps a missing \item"
                 h = e.heads
+                if h and not open_sub:
+                    out.append("  \\resumeSubHeadingListStart")
+                    open_sub = True
+                elif not h and open_sub:
+                    out.append("  \\resumeSubHeadingListEnd")
+                    open_sub = False
                 if len(h) >= 2:
                     out += ["    \\resumeSubheading",
                             f"      {{{tex_escape(h[0][0])}}}{{{tex_escape(h[0][1])}}}",
@@ -379,7 +385,8 @@ def render(r: Resume) -> str:
                     out.append("      \\resumeItemListStart" if h else "    \\resumeItemListStart")
                     out += [f"        \\resumeItem{{{tex_escape(b)}}}" for b in e.bullets]
                     out.append("      \\resumeItemListEnd")
-            out.append("  \\resumeSubHeadingListEnd")
+            if open_sub:
+                out.append("  \\resumeSubHeadingListEnd")
         out.append("")
     out.append("\\end{document}")
     return "\n".join(out) + "\n"
