@@ -7,7 +7,7 @@ import re
 import streamlit as st
 
 from tailor import LLM, tailor
-from tailor.compile import available as latex_available, compile_tex
+from tailor.compile import available as latex_available, compile_tex, render_pages
 from tailor.convert import convert
 from tailor.embed import backend
 from tailor.hybrid import plan
@@ -44,6 +44,16 @@ with st.sidebar:
                 language="latex")
         st.caption("LaTeX ignores % lines, so your resume compiles exactly as before.")
 
+@st.cache_data(show_spinner=False, max_entries=30)
+def _build_pdf(tex: str) -> dict:
+    """Compile once per exact .tex and render preview images (cached, so ticking
+    and unticking changes doesn't recompile the same version twice)."""
+    res = compile_tex(tex)
+    if res["ok"]:
+        res["images"] = render_pages(res["pdf"])
+    return res
+
+
 @st.cache_data(show_spinner="Converting your resume to LaTeX…", max_entries=20)
 def _convert(data: bytes, name: str):
     return convert(data, name)
@@ -78,6 +88,7 @@ if st.button("✨ Tailor my resume", type="primary", disabled=not (tex and jd)):
         st.session_state.r = plan(tex, jd, reorder_bullets, reorder_skills, hide_weak,
                                   use_variants, use_wording)
         st.session_state.pop("ai", None)
+        st.session_state.pop("show_preview", None)
     except Exception as e:
         st.error(f"{type(e).__name__}: {e}")
 
@@ -119,17 +130,36 @@ tag = re.sub(r"\W+", "_", st.text_input("File name tag (e.g. company)", "tailore
 d1, d2 = st.columns(2)
 d1.download_button("⬇️ Download .tex", final_tex, f"resume_{tag}.tex", "text/x-tex")
 if latex_available():
-    if d2.button("Compile & check page count"):
-        with st.spinner("Running pdflatex…"):
-            before_c, after_c = compile_tex(r.tex), compile_tex(final_tex)
-        if after_c["ok"]:
-            msg = f"Compiles ✅ - {after_c['pages']} page(s) (original: {before_c['pages']})"
-            (st.success if after_c["pages"] == before_c["pages"] else st.warning)(msg)
-            st.download_button("⬇️ Download PDF", after_c["pdf"], f"resume_{tag}.pdf", "application/pdf")
-        else:
-            st.error("pdflatex failed:\n" + after_c["error"])
+    if d2.button("👁️ Preview & make PDF", type="primary"):
+        st.session_state.show_preview = True
 else:
-    d2.caption("PDF preview unavailable here. Paste the .tex into Overleaf.")
+    d2.caption("PDF preview needs LaTeX on the server. Paste the .tex into Overleaf instead.")
+
+if st.session_state.get("show_preview") and latex_available():
+    with st.spinner("Building PDF…"):
+        after_c, before_c = _build_pdf(final_tex), _build_pdf(r.tex)   # cached per exact .tex
+    if not after_c["ok"]:
+        st.error("LaTeX couldn't compile this file:\n\n" + after_c["error"])
+    else:
+        same = after_c["pages"] == before_c.get("pages")
+        (st.success if same else st.warning)(
+            f"PDF ready: {after_c['pages']} page(s)" + ("" if same else
+            f". Your original was {before_c.get('pages')} page(s), so untick a few longer changes."))
+        st.download_button("⬇️ Download PDF", after_c["pdf"], f"resume_{tag}.pdf", "application/pdf",
+                           type="primary")
+        view = st.radio("Preview", ["Tailored", "Side by side with original"], horizontal=True,
+                        label_visibility="collapsed")
+        if view == "Tailored":
+            for img in after_c["images"]:
+                st.image(img, width="stretch")
+        else:
+            left, right = st.columns(2)
+            left.caption("Original")
+            right.caption("Tailored")
+            for img in before_c.get("images", []):
+                left.image(img, width="stretch")
+            for img in after_c["images"]:
+                right.image(img, width="stretch")
 
 # ---------------- optional AI polish (user's own key) ----------------
 with st.expander("🤖 Optional: AI rewrite with your own API key"):

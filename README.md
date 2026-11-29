@@ -13,7 +13,9 @@ layout and formatting stay byte-for-byte identical; only bullet text and skill l
 | **Rules engine** | Switches terms to the JD's spelling (`NodeJS` → `Node.js`, `REST API` → `RESTful API`), expands abbreviations once (`ML` → `Machine Learning (ML)`), puts JD skills first, orders bullets by relevance, optionally hides the weakest bullet. Rules live in `tailor/data/synonyms.json`. | free |
 | *Optional AI rewrite* | Users can paste their **own** Gemini/Claude/Groq key for free-form rewriting, with guardrails that block invented numbers, tools and skills. | user's key |
 
-Every change is shown before/after with a reason, and you can untick any of them.
+Every change is shown before/after with a reason, and you can untick any of them. Then preview the
+tailored resume (alone or side by side with the original), check the page count, and download it as
+`.tex` or **PDF**.
 
 ### Don't have a LaTeX resume? Upload a PDF or .docx
 
@@ -62,8 +64,10 @@ in-app compile/page-count check (`sudo apt install texlive-latex-extra texlive-f
 
 Updating is just `git push`; the app redeploys itself. Inactive apps go to sleep and wake on the next visit.
 
-There's no LaTeX on Community Cloud, so the in-app "compile & check page count" button hides itself.
-Users download the `.tex` and compile it in Overleaf, which they're already using.
+`packages.txt` tells Community Cloud to install TeX Live, which powers the **PDF preview and PDF download**.
+This makes the first build slower (several minutes). If a build ever fails at the *apt* step (Streamlit's
+package mirror has been flaky at times), delete `packages.txt` and push: the app still works, and the
+preview button is replaced by a hint to compile in Overleaf.
 
 **Self-hosting:** the `Dockerfile` runs the full version (including the PDF check) on any Docker host,
 e.g. a free-tier VM or your own machine: `docker build -t resume-tailor . && docker run -p 7860:7860 resume-tailor`.

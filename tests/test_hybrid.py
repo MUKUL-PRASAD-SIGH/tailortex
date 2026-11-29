@@ -73,3 +73,11 @@ def test_original_wording_kept_in_bank_and_metrics_never_hidden():
     out = r.build()
     assert "% ALT: Made a chatbot that answers exam questions" in out
     assert not any(c.kind == "hide" and "60" in c.before for c in r.changes)
+
+
+def test_preview_images():
+    if not available():
+        return
+    from tailor.compile import render_pages
+    imgs = render_pages(compile_tex(plan(TEX, JD).build())["pdf"])
+    assert len(imgs) == 1 and imgs[0][:8] == b"\x89PNG\r\n\x1a\n"
