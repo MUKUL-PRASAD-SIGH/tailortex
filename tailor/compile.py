@@ -33,14 +33,17 @@ def _own_format() -> Path | None:
 
 
 def _run(d: str, timeout: int, fmt: Path | None):
-    cmd = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape"]
+    # No -halt-on-error: like Overleaf, keep going past recoverable errors and still
+    # produce the PDF; the errors are reported back as warnings.
+    cmd = ["pdflatex", "-interaction=nonstopmode", "-no-shell-escape"]
     if fmt:
         cmd.append(f"-fmt={fmt.with_suffix('')}")
     return subprocess.run(cmd + ["resume.tex"], cwd=d, capture_output=True, text=True, timeout=timeout)
 
 
 def compile_tex(tex: str, timeout: int = 60) -> dict:
-    """Returns {"ok": bool, "pages": int|None, "pdf": bytes|None, "error": str}."""
+    """Returns {"ok", "pages", "pdf", "error", "warnings"}. ok=True whenever a PDF was produced,
+    even if LaTeX reported recoverable errors (those go in "warnings")."""
     if not available():
         return {"ok": False, "pages": None, "pdf": None, "error": "pdflatex not installed"}
     with tempfile.TemporaryDirectory() as d:
@@ -61,10 +64,28 @@ def compile_tex(tex: str, timeout: int = 60) -> dict:
         log = proc.stdout
         m = re.search(r"Output written on .*?\((\d+) pages?", log)
         pdf = Path(d) / "resume.pdf"
-        if proc.returncode != 0 or not pdf.exists():
-            return {"ok": False, "pages": None, "pdf": None, "error": explain_error(log, tex)}
-        return {"ok": True, "pages": int(m.group(1)) if m else None,
-                "pdf": pdf.read_bytes(), "error": ""}
+        if not pdf.exists() or not m:
+            return {"ok": False, "pages": None, "pdf": None, "error": explain_error(log, tex),
+                    "warnings": []}
+        return {"ok": True, "pages": int(m.group(1)), "pdf": pdf.read_bytes(), "error": "",
+                "warnings": all_errors(log, tex) if proc.returncode != 0 else []}
+
+
+def all_errors(log: str, tex: str, limit: int = 5) -> list[str]:
+    """Every distinct recoverable error, each explained with its .tex line."""
+    out, seen = [], set()
+    chunks = re.split(r"(?m)^(?=! )", log)
+    for ch in chunks[1:]:
+        if "Fatal error" in ch.splitlines()[0]:
+            continue
+        text = explain_error(ch, tex)
+        if text in seen:                     # same error on the same line: list once
+            continue
+        seen.add(text)
+        out.append(text)
+        if len(out) >= limit:
+            break
+    return out
 
 
 def explain_error(log: str, tex: str) -> str:

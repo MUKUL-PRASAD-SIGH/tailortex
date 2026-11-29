@@ -81,3 +81,18 @@ def test_preview_images():
     from tailor.compile import render_pages
     imgs = render_pages(compile_tex(plan(TEX, JD).build())["pdf"])
     assert len(imgs) == 1 and imgs[0][:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_recoverable_latex_errors_still_give_pdf():
+    """Overleaf-style: a misplaced list still produces a PDF, with the issue reported."""
+    if not available():
+        return
+    i = TEX.index("\\begin{document}")
+    bad = TEX[:i] + TEX[i:].replace(
+        "\\section{Projects}\n    \\resumeSubHeadingListStart",
+        "\\section{Projects}\n    \\resumeSubHeadingListStart\n"
+        "    \\resumeItemListStart \\resumeItem{Certifications: AWS} \\resumeItemListEnd", 1)
+    c = compile_tex(bad)
+    assert c["ok"] and c["pages"] == 1
+    assert len(c["warnings"]) == 1 and "missing \\item" in c["warnings"][0] and "line 64" in c["warnings"][0]
+    assert not compile_tex(TEX[:i] + "\\begin{document}\n\\begin{itemize}")["ok"]   # truly broken

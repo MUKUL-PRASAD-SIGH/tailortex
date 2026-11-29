@@ -145,6 +145,11 @@ if st.session_state.get("show_preview") and latex_available():
         (st.success if same else st.warning)(
             f"PDF ready: {after_c['pages']} page(s)" + ("" if same else
             f". Your original was {before_c.get('pages')} page(s), so untick a few longer changes."))
+        if after_c.get("warnings"):
+            with st.expander(f"⚠️ LaTeX reported {len(after_c['warnings'])} issue(s) in this .tex. "
+                             "The PDF was still made (Overleaf does the same), but check these spots."):
+                for w in after_c["warnings"]:
+                    st.code(w, language=None, wrap_lines=True)
         st.download_button("⬇️ Download PDF", after_c["pdf"], f"resume_{tag}.pdf", "application/pdf",
                            type="primary")
         view = st.radio("Preview", ["Tailored", "Side by side with original"], horizontal=True,
