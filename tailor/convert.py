@@ -105,7 +105,8 @@ def linkify(text: str) -> str:
         return f"\\href{{mailto:{t}}}{{\\underline{{{tex_escape(t)}}}}}"
     if re.fullmatch(r"(https?://)?(www\.)?[\w-]+\.[a-z]{2,}(/\S*)?", t, re.I) and not re.fullmatch(r"[\d.]+", t):
         url = t if t.startswith("http") else "https://" + t
-        return f"\\href{{{url.replace('%', '\\%').replace('#', '\\#')}}}{{\\underline{{{tex_escape(t)}}}}}"
+        safe_url = url.replace("%", "\\%").replace("#", "\\#")   # no backslashes inside f-string {} (Py<3.12)
+        return f"\\href{{{safe_url}}}{{\\underline{{{tex_escape(t)}}}}}"
     return tex_escape(t)
 
 
