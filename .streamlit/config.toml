@@ -1,0 +1,10 @@
+[server]
+maxUploadSize = 2          # MB - a .tex resume is a few KB
+enableXsrfProtection = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#2563eb"

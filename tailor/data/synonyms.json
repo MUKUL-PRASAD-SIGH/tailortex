@@ -1,0 +1,42 @@
+{
+  "_help": "expand: if the JD uses the full form, the FIRST abbreviation on your resume becomes 'Full Form (ABBR)'. same: spellings of the same thing - your resume is switched to whichever spelling the JD uses. Add your own freely.",
+  "expand": {
+    "ML": "Machine Learning",
+    "DL": "Deep Learning",
+    "NLP": "Natural Language Processing",
+    "LLM": "Large Language Model",
+    "LLMs": "Large Language Models",
+    "RAG": "Retrieval-Augmented Generation",
+    "OOP": "Object-Oriented Programming",
+    "DSA": "Data Structures and Algorithms",
+    "DBMS": "Database Management Systems",
+    "OS": "Operating Systems",
+    "GenAI": "Generative AI",
+    "EDA": "Exploratory Data Analysis",
+    "ETL": "Extract, Transform, Load"
+  },
+  "same": [
+    ["Node.js", "NodeJS", "Nodejs", "Node JS"],
+    ["React", "React.js", "ReactJS"],
+    ["Next.js", "NextJS"],
+    ["Express.js", "ExpressJS"],
+    ["JavaScript", "JS"],
+    ["TypeScript", "TS"],
+    ["PostgreSQL", "Postgres"],
+    ["MongoDB", "Mongo"],
+    ["scikit-learn", "sklearn", "Scikit-Learn"],
+    ["Hugging Face", "HuggingFace"],
+    ["PyTorch", "Torch"],
+    ["OpenCV", "cv2"],
+    ["Kubernetes", "K8s"],
+    ["AWS", "Amazon Web Services"],
+    ["GCP", "Google Cloud", "Google Cloud Platform"],
+    ["CI/CD", "CI-CD", "CICD"],
+    ["REST APIs", "RESTful APIs", "REST API", "RESTful API"],
+    ["Tailwind CSS", "TailwindCSS"],
+    ["GitHub Actions", "Github Actions"],
+    ["Power BI", "PowerBI"],
+    ["C++", "CPP", "Cpp"],
+    ["Golang", "Go"]
+  ]
+}

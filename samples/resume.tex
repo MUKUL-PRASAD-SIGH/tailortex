@@ -1,0 +1,92 @@
+%-------------------------
+% Sample resume in Jake Gutierrez's template style (MIT licence)
+% Bullet bank: put '% ALT: other wording' lines under any \resumeItem.
+% LaTeX ignores them; Resume Tailor picks the best wording for each JD.
+%-------------------------
+\documentclass[letterpaper,11pt]{article}
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tabularx}
+\pdfgentounicode=1
+
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+\urlstyle{same}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+\titleformat{\section}{\vspace{-4pt}\scshape\raggedright\large}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+\newcommand{\resumeItem}[1]{\item\small{{#1 \vspace{-2pt}}}}
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+\begin{document}
+
+\begin{center}
+    \textbf{\Huge \scshape Your Name} \\ \vspace{1pt}
+    \small +91-00000-00000 $|$ \href{mailto:you@example.com}{\underline{you@example.com}} $|$
+    \href{https://github.com/you}{\underline{github.com/you}}
+\end{center}
+
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Example Institute of Technology}{Bengaluru, India}
+      {B.E. in CSE (AI \& ML), CGPA: 8.5}{2024 -- 2028}
+  \resumeSubHeadingListEnd
+
+\section{Projects}
+    \resumeSubHeadingListStart
+      \resumeProjectHeading
+          {\textbf{DataPilot} $|$ \emph{Python, Pandas, Streamlit, Gemini API}}{2026}
+          \resumeItemListStart
+            \resumeItem{Built a web app that lets users upload CSV files and ask questions about their data in plain English}
+            \resumeItem{Used an LLM to turn questions into Pandas code and showed results as charts, cutting analysis time by 60\%}
+            \resumeItem{Deployed on Streamlit Cloud and wrote tests for the code generation module}
+            % ALT: Deployed to Streamlit Cloud with Docker and wrote unit tests for the LLM code-generation module
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Exam Copilot} $|$ \emph{Python, LangChain, ChromaDB, FastAPI}}{2026}
+          \resumeItemListStart
+            \resumeItem{Made a chatbot that answers exam questions from textbook PDFs using retrieval and embeddings}
+            % ALT: Built a RAG pipeline with LangChain and ChromaDB that answers exam questions from textbook PDFs
+            % ALT: Designed an ML-powered study assistant that generates marks-sized answers from course notes
+            \resumeItem{Created a FastAPI backend with REST API endpoints for upload, indexing and question answering}
+          \resumeItemListEnd
+    \resumeSubHeadingListEnd
+
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: Java, C, Python, SQL, JavaScript, HTML/CSS} \\
+     \textbf{Frameworks}{: React, NodeJS, Flask, FastAPI, LangChain, Streamlit} \\
+     \textbf{Tools}{: Git, Docker, VS Code, Linux, ChromaDB} \\
+     \textbf{Libraries}{: Pandas, NumPy, scikit-learn, Matplotlib}
+    }}
+ \end{itemize}
+
+\end{document}
